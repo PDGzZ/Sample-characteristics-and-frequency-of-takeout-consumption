@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>外卖消费行为与膳食质量分析 · 频率分布</title>
+    <!-- Chart.js 轻量可视化 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- 现代化字体 Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        body {
+            background: #f4f7fb;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1rem;
+        }
+        .dashboard {
+            max-width: 1300px;
+            width: 100%;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15);
+            padding: 2rem 2rem 2.5rem;
+            transition: all 0.2s ease;
+        }
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: #0b1e33;
+            margin: 0 0 0.2rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .subtitle {
+            font-size: 1rem;
+            color: #54708f;
+            margin-bottom: 2rem;
+            border-left: 4px solid #2d7a9b;
+            padding-left: 1rem;
+            background: #f0f6fa;
+            border-radius: 0 12px 12px 0;
+            line-height: 1.4;
+            width: fit-content;
+            padding: 0.6rem 1.2rem;
+        }
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.8rem;
+            margin: 2rem 0 1.8rem;
+        }
+        .chart-card {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 1.4rem 1.2rem 1.2rem;
+            box-shadow: 0 8px 20px -6px rgba(0, 32, 64, 0.08);
+            transition: transform 0.15s, box-shadow 0.2s;
+            border: 1px solid rgba(164, 192, 214, 0.25);
+        }
+        .chart-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 28px -8px rgba(21, 76, 122, 0.12);
+            border-color: #cbdbe9;
+        }
+        .full-width-card {
+            grid-column: 1 / -1;
+            width: 100%;
+            margin-top: 0.2rem;
+            margin-bottom: 1.2rem;
+        }
+        .chart-title {
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: #1a3a4f;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .chart-title span {
+            background: #e2ecf5;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            padding: 0.2rem 0.7rem;
+            color: #1e587b;
+            font-weight: 500;
+        }
+        .canvas-container {
+            position: relative;
+            height: 240px;
+            width: 100%;
+            margin-top: 0.2rem;
+        }
+        .full-width-card .canvas-container {
+            height: 260px;  /* 稍高一点，更舒展 */
+        }
+        canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        .analysis-section {
+            background: #f8fbfe;
+            border-radius: 28px;
+            padding: 2rem 2.2rem;
+            margin-top: 2rem;
+            border: 1px solid #d9e6f2;
+            box-shadow: inset 0 1px 3px #ffffff, 0 8px 18px -10px #2c5777;
+        }
+        .analysis-section h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #0c3346;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+        }
+        .analysis-section h2:after {
+            content: '';
+            flex: 1;
+            height: 2px;
+            background: linear-gradient(90deg, #abc9de, transparent);
+            margin-left: 1.5rem;
+        }
+        .analysis-text {
+            color: #1a3f53;
+            line-height: 1.7;
+            font-size: 1.02rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .analysis-text p {
+            margin: 0;
+        }
+        .insight-badge {
+            background: white;
+            border-radius: 16px;
+            padding: 0.9rem 1.5rem;
+            border-left: 5px solid #3d8f9c;
+            box-shadow: 0 3px 10px rgba(0,30,50,0.05);
+            font-weight: 500;
+        }
+        .footnote {
+            margin-top: 1.8rem;
+            color: #708aa5;
+            font-size: 0.9rem;
+            text-align: right;
+            border-top: 1px dashed #b9d0e2;
+            padding-top: 1rem;
+        }
+        .footnote i {
+            font-style: normal;
+            background: #e1eff9;
+            padding: 0.2rem 0.8rem;
+            border-radius: 30px;
+        }
+        @media (max-width: 800px) {
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+            .dashboard { padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <h1>🍱 外卖消费行为与膳食质量分析 · 行为概览</h1>
+    <div class="subtitle">样本特征 + 外卖订购频率分布 (N=25)</div>
+
+    <!-- 任务1：样本特征三卡片 -->
+    <div class="chart-grid">
+        <!-- 性别分布 (饼图) -->
+        <div class="chart-card">
+            <div class="chart-title">性别 <span>占比</span></div>
+            <div class="canvas-container">
+                <canvas id="genderChart"></canvas>
+            </div>
+        </div>
+        <!-- 月生活费分布 (柱状图) -->
+        <div class="chart-card">
+            <div class="chart-title">月生活费 (元) <span>人数</span></div>
+            <div class="canvas-container">
+                <canvas id="expenseChart"></canvas>
+            </div>
+        </div>
+        <!-- 自评健康状况 (柱状图) -->
+        <div class="chart-card">
+            <div class="chart-title">自评健康 <span>等级</span></div>
+            <div class="canvas-container">
+                <canvas id="healthChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 任务2：外卖订购频率分布 (全宽卡片) -->
+    <div class="chart-card full-width-card">
+        <div class="chart-title">📦 外卖订购频率 <span>整体分布</span></div>
+        <div class="canvas-container">
+            <canvas id="frequencyChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 文字分析：样本特征 + 外卖频率解读 -->
+    <div class="analysis-section">
+        <h2>🔍 样本特征与外卖消费频率解读</h2>
+        <div class="analysis-text">
+            <p>本次调查有效样本25人，从性别、生活费及自评健康三个基础维度刻画群体轮廓，同时对外卖订购频率进行总体描述，为后续深入探究外卖行为与膳食质量的关系提供行为层面的基线。</p>
+            
+            <div class="insight-badge">
+                <strong>📊 性别构成</strong> · 男性10人 (40.0%)，女性15人 (60.0%)。女性参与度略高，性别比例均衡，适合进行性别分组比较。
+            </div>
+            
+            <div class="insight-badge">
+                <strong>💰 月生活费分布</strong> · “2000元以上”占比最高 (12人，48%)，其次为“1500~2000元” (11人，44%)，“1000~1500元”仅2人 (8%)。样本整体消费水平偏高，具备高频外卖的经济基础。
+            </div>
+            
+            <div class="insight-badge">
+                <strong>❤️ 自评健康</strong> · “很好”与“好”各9人 (各36%)，合计72%；“一般”6人 (24%)，“很不好”1人 (4%)。多数学生主观健康感觉良好，但仍有28%自评中等或偏差，可能受饮食、作息等因素影响。
+            </div>
+
+            <div class="insight-badge" style="border-left-color: #b8613c;">
+                <strong>📦 外卖订购频率</strong> · <strong>低频组 (<1次/周)</strong> 11人 (44%)；<strong>中频组 (1~3次/周)</strong> 8人 (32%)；<strong>高频组 (≥4次/周)</strong> 合计6人 (24%)，其中4~6次/周 3人 (12%)，1~2次/天 2人 (8%)，≥3次/天 1人 (4%)。超过一半的学生(56%)每周至少订购1次外卖，高频消费(≥4次/周)占比近四分之一，表明外卖已成为高校学生日常饮食的重要组成部分。
+            </div>
+
+            <p>外卖频率的多样化分布为后续分析提供了良好分组基础：将学生分为低频、中频、高频三组，可以更清晰地对比其膳食质量（如荤素搭配、蔬果摄入、早餐规律等）是否存在显著差异。初步观察显示，高频外卖人群中自评健康“一般”或“很不好”的比例略高（高频组6人中2人自评一般/很不好，占33%；低频组11人中3人自评一般/很不好，占27%），虽不显著但提示负相关可能。下一步将结合具体的膳食指标（D部分问题）进行量化验证，预期外卖频率越高、营养关注度越低者，其膳食结构更可能偏向高油高盐、蔬果不足，导致整体膳食质量下降。</p>
+        </div>
+        <div class="footnote">
+            <i>数据基于问卷星收集 · 截止2026.3.13</i> &nbsp; 图表交互：悬停显示详细数值
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ----- 性别饼图 -----
+        new Chart(document.getElementById('genderChart'), {
+            type: 'pie',
+            data: {
+                labels: ['男性', '女性'],
+                datasets: [{
+                    data: [10, 15],
+                    backgroundColor: ['#3f8da8', '#e68c7c'],
+                    borderColor: 'white',
+                    borderWidth: 3,
+                    hoverOffset: 7,
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { 
+                    legend: { position: 'bottom', labels: { font: { size:12, family:'Inter' }, usePointStyle:true, boxWidth:10 } },
+                    tooltip: { backgroundColor: '#0f2a3b' }
+                },
+                layout: { padding: { top:8, bottom:8 } }
+            }
+        });
+
+        // ----- 月生活费柱状图 -----
+        new Chart(document.getElementById('expenseChart'), {
+            type: 'bar',
+            data: {
+                labels: ['1000~1500元', '1500~2000元', '2000元以上'],
+                datasets: [{
+                    label: '人数',
+                    data: [2, 11, 12],
+                    backgroundColor: ['#7fb3d5', '#4895c4', '#1f5e8e'],
+                    borderRadius: 8,
+                    barPercentage: 0.65,
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0f2a3b' } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#d9e2ec' }, border: { dash: [4,4] } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // ----- 自评健康柱状图 -----
+        new Chart(document.getElementById('healthChart'), {
+            type: 'bar',
+            data: {
+                labels: ['很好', '好', '一般', '很不好'],
+                datasets: [{
+                    label: '人数',
+                    data: [9, 9, 6, 1],
+                    backgroundColor: ['#5fa7c2', '#74b3ce', '#a3c6dd', '#c7a78b'],
+                    borderRadius: 8,
+                    barPercentage: 0.7,
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0f2a3b' } },
+                scales: {
+                    y: { beginAtZero: true, max:10, grid: { color: '#d9e2ec' }, border: { dash: [4,4] } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // ----- 外卖订购频率柱状图 (任务2) -----
+        new Chart(document.getElementById('frequencyChart'), {
+            type: 'bar',
+            data: {
+                labels: ['<1次/周', '1~3次/周', '4~6次/周', '1~2次/天', '≥3次/天'],
+                datasets: [{
+                    label: '人数',
+                    data: [11, 8, 3, 2, 1],
+                    backgroundColor: ['#87b9d0', '#5f9fc0', '#3d84a8', '#256f94', '#0e4f72'],
+                    borderRadius: 10,
+                    barPercentage: 0.6,
+                    categoryPercentage: 0.7,
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: { 
+                        backgroundColor: '#0f2a3b',
+                        callbacks: {
+                            label: (ctx) => `${ctx.raw} 人 (${((ctx.raw/25)*100).toFixed(1)}%)`
+                        }
+                    }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: true, 
+                        max: 12,
+                        grid: { color: '#d9e2ec' },
+                        border: { dash: [4,4] },
+                        title: { display: false }
+                    },
+                    x: { grid: { display: false } }
+                },
+                layout: { padding: { top: 16, bottom: 10 } }
+            }
+        });
+    })();
+</script>
+</body>
+</html>
